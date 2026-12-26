@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ĐẤU TRƯỜNG TÔ HIỆU</title>
-<script src="https://cloudflare.com"></script>
 <style>
   *{box-sizing:border-box;font-family:'Segoe UI',sans-serif;user-select:none}
   body{margin:0;background:#f0f9ff;color:#1e293b;display:flex;flex-direction:column;min-height:100vh}
@@ -25,9 +24,11 @@
   .wrong{background:#475569!important;opacity:.45}
   .disabled{pointer-events:none}
   .modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.6);align-items:center;justify-content:center;z-index:100}
-  .modal-content{background:#fff;width:90%;max-width:550px;padding:28px;border-radius:18px;text-align:center}
+  .modal-content{background:#fff;width:90%;max-width:650px;padding:25px;border-radius:18px;max-height:90vh;overflow-y:auto}
+  .rich-box{width:100%;height:145px;padding:10px;border:2px solid #3b82f6;border-radius:8px;font-size:1rem;margin:10px 0;overflow-y:auto;background:#fff;user-select:text}
+  .rich-box:empty:before{content:attr(data-placeholder);color:#94a3b8}
   .btn-act{background:#2563eb;color:#fff;border:none;padding:10px 18px;border-radius:8px;font-size:1rem;font-weight:700;cursor:pointer}
-  .guide{background:#f8fafc;padding:18px;border-radius:12px;border:2px dashed #3b82f6;font-size:1.05rem;margin:15px 0}
+  .guide{background:#f8fafc;padding:14px;border-radius:10px;border:1px dashed #94a3b8;font-size:.95rem;margin-bottom:12px}
   @media(max-width:768px){.options-grid{grid-template-columns:1fr}.question-text{font-size:1.35rem}}
 </style>
 </head>
@@ -35,7 +36,7 @@
 <header>
   <div class="brand">🏆 ĐẤU TRƯỜNG TÔ HIỆU</div>
   <div class="controls">
-    <button onclick="openModal()">📂 Chọn File Word (.docx)</button>
+    <button onclick="openModal()">📂 Nhập Đề Word / Thủ Công</button>
     <button onclick="restartGame()">🔄 Chơi lại</button>
   </div>
 </header>
@@ -54,11 +55,17 @@
 </main>
 <div class="modal" id="import-modal">
   <div class="modal-content">
-    <button class="btn-act" style="background:#64748b;float:right" onclick="closeModal()">✖</button>
-    <h2 style="margin-top:0;color:#1e3a8a">📂 Tải Đề Từ File Word (.docx)</h2>
+    <button class="btn-act" style="background:#64748b;float:right" onclick="closeModal()">✖ Đóng</button>
+    <h2 style="margin-top:0;color:#1e3a8a">📂 Nhập Bộ Câu Hỏi Mới</h2>
     <div class="guide">
-      Hệ thống chỉ nạp các câu hỏi có đáp án được <u><strong>gạch chân</strong></u> hoặc <span style="color:#dc2626;font-weight:bold">tô màu đỏ</span> trong file Word.<br><br>
-      <input type="file" accept=".docx" onchange="handleDocx(event)" style="font-size:1.05rem">
+      <strong>Cách 1: Chọn trực tiếp file Word (.docx)</strong> <em>(Tự bắt <u>gạch chân</u>, <span style="color:#dc2626;font-weight:bold">chữ đỏ</span>, bôi nền)</em><br>
+      <input type="file" accept=".docx" onchange="handleDocx(event)" style="margin-top:8px;font-size:1rem">
+    </div>
+    <div class="guide">
+      <strong>Cách 2: Nhập thủ công / Copy & Dán trực tiếp vào khung dưới</strong>
+      <div id="word-box" class="rich-box" contenteditable="true" data-placeholder="Dán câu hỏi từ Word hoặc gõ trực tiếp (đáp án đúng gạch chân, tô đỏ hoặc thêm dấu * phía trước)..."></div>
+      <button class="btn-act" style="background:#16a34a" onclick="parsePaste()">✅ Cập nhật từ khung nhập</button>
+      <button class="btn-act" style="background:#64748b" onclick="document.getElementById('word-box').innerHTML=''">🗑️ Xóa khung</button>
     </div>
   </div>
 </div>
@@ -70,14 +77,25 @@
     {q:"Cơ thể nào sau đây là cơ thể đơn bào?",opts:["Cây phượng vĩ","Con giun đất","Trùng roi xanh","Con cá chép"],ans:2},
     {q:"Tập hợp nhiều tế bào cùng loại thực hiện một chức năng nhất định tạo thành:",opts:["Mô","Cơ quan","Hệ cơ quan","Cơ thể"],ans:0}
   ],idx=0,score=0,timer=null;
+
   function playTone(ok){
     try{
-      const ctx=new(window.AudioContext||window.webkitAudioContext)(),o=ctx.createOscillator(),g=ctx.createGain();
-      o.connect(g);g.connect(ctx.destination);
-      if(ok){o.type='triangle';o.frequency.setValueAtTime(523,ctx.currentTime);o.frequency.setValueAtTime(659,ctx.currentTime+.1);o.frequency.setValueAtTime(784,ctx.currentTime+.2);g.gain.setValueAtTime(.3,ctx.currentTime);o.start();o.stop(ctx.currentTime+.4);}
-      else{o.type='sine';o.frequency.setValueAtTime(330,ctx.currentTime);o.frequency.setValueAtTime(262,ctx.currentTime+.15);g.gain.setValueAtTime(.25,ctx.currentTime);o.start();o.stop(ctx.currentTime+.35);}
+      const ctx=new(window.AudioContext||window.webkitAudioContext)();
+      if(ok){
+        const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);
+        o.type='triangle';o.frequency.setValueAtTime(523,ctx.currentTime);o.frequency.setValueAtTime(659,ctx.currentTime+.1);o.frequency.setValueAtTime(784,ctx.currentTime+.2);
+        g.gain.setValueAtTime(.3,ctx.currentTime);o.start();o.stop(ctx.currentTime+.4);
+      }else{
+        [0,.18,.36].forEach(d=>{
+          const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);
+          o.type='sawtooth';o.frequency.setValueAtTime(145,ctx.currentTime+d);
+          g.gain.setValueAtTime(.22,ctx.currentTime+d);g.gain.exponentialRampToValueAtTime(.01,ctx.currentTime+d+.14);
+          o.start(ctx.currentTime+d);o.stop(ctx.currentTime+d+.15);
+        });
+      }
     }catch(e){}
   }
+
   function loadQ(){
     clearTimeout(timer);const g=document.getElementById('options-grid');g.classList.remove('disabled');
     if(idx>=questions.length){document.getElementById('question-text').innerHTML='🎉 HOÀN THÀNH ĐẤU TRƯỜNG!<br><span style="color:#16a34a;font-size:2.4rem">Tổng điểm: '+score+' / '+(questions.length*10)+'</span>';g.style.display='none';return;}
@@ -87,6 +105,7 @@
     document.getElementById('question-text').innerText=q.q;
     g.querySelectorAll('.opt-btn').forEach((b,i)=>{b.classList.remove('correct','wrong');document.getElementById('opt-'+i).innerText=q.opts[i]||""});
   }
+
   function checkAnswer(i,b){
     const g=document.getElementById('options-grid');g.classList.add('disabled');
     const c=questions[idx].ans,ok=(i===c);
@@ -94,48 +113,76 @@
     else{b.classList.add('wrong');g.querySelectorAll('.opt-btn')[c].classList.add('correct');}
     playTone(ok);timer=setTimeout(()=>{idx++;loadQ();},1500);
   }
+
   function restartGame(){idx=0;score=0;loadQ();}
   function openModal(){document.getElementById('import-modal').style.display='flex';}
   function closeModal(){document.getElementById('import-modal').style.display='none';}
+
   function isRed(hex){
     if(!hex||hex==='auto'||hex.length!==6)return false;
     const r=parseInt(hex.slice(0,2),16),g=parseInt(hex.slice(2,4),16),b=parseInt(hex.slice(4,6),16);
-    return r>150&&g<90&&b<90;
+    return r>130&&r>g*1.5&&r>b*1.5;
   }
+
+  async function extractDocxXml(buf){
+    const u8=new Uint8Array(buf),dv=new DataView(buf);
+    let eocd=-1;for(let i=u8.length-22;i>=0;i--)if(dv.getUint32(i,true)===0x06054b50){eocd=i;break;}
+    let off=dv.getUint32(eocd+16,true),cnt=dv.getUint16(eocd+10,true);
+    for(let i=0;i<cnt;i++){
+      const method=dv.getUint16(off+10,true),cSize=dv.getUint32(off+20,true),fnLen=dv.getUint16(off+28,true),exLen=dv.getUint16(off+30,true),cmLen=dv.getUint16(off+32,true),lOff=dv.getUint32(off+42,true);
+      const name=new TextDecoder().decode(u8.slice(off+46,off+46+fnLen));
+      if(name==='word/document.xml'){
+        const dStart=lOff+30+dv.getUint16(lOff+26,true)+dv.getUint16(lOff+28,true),comp=u8.slice(dStart,dStart+cSize);
+        if(method===0)return new TextDecoder().decode(comp);
+        const ds=new DecompressionStream('deflate-raw'),w=ds.writable.getWriter();w.write(comp);w.close();
+        return await new Response(ds.readable).text();
+      }
+      off+=46+fnLen+exLen+cmLen;
+    }
+    throw new Error();
+  }
+
   async function handleDocx(e){
     const f=e.target.files[0];if(!f)return;
     try{
-      const zip=await JSZip.loadAsync(await f.arrayBuffer());
-      const xml=await zip.file('word/document.xml').async('string');
-      const doc=new DOMParser().parseFromString(xml,'text/xml');
-      const ps=doc.getElementsByTagName('w:p');let raw='';
+      const xml=await extractDocxXml(await f.arrayBuffer());
+      const doc=new DOMParser().parseFromString(xml,'text/xml'),ps=doc.getElementsByTagName('w:p');let raw='';
       for(let p of ps){
         let line='';
         for(let r of p.getElementsByTagName('w:r')){
           let txt='';for(let t of r.getElementsByTagName('w:t'))txt+=t.textContent;
           if(!txt)continue;
-          const u=r.getElementsByTagName('w:u')[0],c=r.getElementsByTagName('w:color')[0];
-          const hasU=u&&u.getAttribute('w:val')!=='none';
-          const hasR=c&&isRed(c.getAttribute('w:val'));
-          line+=(hasU||hasR)?('★'+txt):txt;
+          const u=r.getElementsByTagName('w:u')[0],c=r.getElementsByTagName('w:color')[0],hl=r.getElementsByTagName('w:highlight')[0];
+          const ok=(u&&u.getAttribute('w:val')!=='none')||(c&&isRed(c.getAttribute('w:val')))||(hl&&hl.getAttribute('w:val')!=='none');
+          line+=ok?('★'+txt):txt;
         }
         if(line.trim())raw+=line+'\n';
       }
-      raw=raw.replace(/\r/g,'').replace(/([^\n])\s+(★?[A-D][:.)])/g,'$1\n$2');
-      const lines=raw.split('\n').map(l=>l.trim()).filter(Boolean);
-      let nq=[],curQ=null,opts=[],ans=-1;
-      lines.forEach(l=>{
-        let m=l.match(/^(★?)\s*([A-D])[:.)]\s*(.*)/i);
-        if(m&&curQ){
-          let i=['A','B','C','D'].indexOf(m[2].toUpperCase());
-          if(m[1]==='★'||m[3].includes('★'))ans=i;
-          opts[i]=m[3].replace(/★/g,'').trim();
-          if(opts.filter(Boolean).length===4){if(ans>-1)nq.push({q:curQ,opts:opts,ans:ans});curQ=null;opts=[];ans=-1;}
-        }else{let cl=l.replace(/^Câu\s*\d+[:.)]\s*/i,'').replace(/★/g,'').trim();curQ=curQ?curQ+' '+cl:cl;opts=[];ans=-1;}
-      });
-      if(nq.length>0){questions=nq;alert('Đã nhận diện '+nq.length+' câu có gạch chân/tô đỏ!');closeModal();restartGame();}
-      else alert('Không tìm thấy câu nào có đáp án gạch chân hoặc tô màu đỏ!');
+      buildQuestions(raw);
     }catch(err){alert('Không đọc được file Word (.docx)!');}
+    e.target.value='';
+  }
+
+  function parsePaste(){
+    let h=document.getElementById('word-box').innerHTML.replace(/<u[^>]*>(.*?)<\/u>/gi,'★$1').replace(/style="[^"]*(?:underline|background|color:\s*(?:red|#ff|#c0|#d0|#e0|rgb\(2|rgb\(1[5-9]))[^"]*"[^>]*>(.*?)</gi,'>★$1<');
+    const t=document.createElement('div');t.innerHTML=h;buildQuestions((t.innerText||t.textContent).replace(/\*/g,'★'));
+  }
+
+  function buildQuestions(raw){
+    raw=raw.replace(/\r/g,'').replace(/([^\n])\s+(★?[A-D][:.)])/g,'$1\n$2');
+    const lines=raw.split('\n').map(l=>l.trim()).filter(Boolean);
+    let nq=[],curQ=null,opts=[],ans=-1;
+    lines.forEach(l=>{
+      let m=l.match(/^(★?)\s*([A-D])[:.)]\s*(.*)/i);
+      if(m&&curQ){
+        let i=['A','B','C','D'].indexOf(m[2].toUpperCase());
+        if(m[1]==='★'||m[3].includes('★'))ans=i;
+        opts[i]=m[3].replace(/★/g,'').trim();
+        if(opts.filter(Boolean).length===4){if(ans>-1)nq.push({q:curQ,opts:opts,ans:ans});curQ=null;opts=[];ans=-1;}
+      }else{let cl=l.replace(/^Câu\s*\d+[:.)]\s*/i,'').replace(/★/g,'').trim();curQ=curQ?curQ+' '+cl:cl;opts=[];ans=-1;}
+    });
+    if(nq.length>0){questions=nq;alert('Đã cập nhật '+nq.length+' câu hỏi!');closeModal();restartGame();}
+    else alert('Không tìm thấy câu nào có đáp án gạch chân, tô đỏ hoặc dấu *!');
   }
   loadQ();
 </script>
