@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ĐẤU TRƯỜNG TÔ HIỆU</title>
-<script src="https://jsdelivr.net"></script>
+<script src="https://cloudflare.com"></script>
 <style>
   *{box-sizing:border-box;font-family:'Segoe UI',sans-serif;user-select:none}
   body{margin:0;background:#f0f9ff;color:#1e293b;display:flex;flex-direction:column;min-height:100vh}
@@ -75,7 +75,7 @@
       const ctx=new(window.AudioContext||window.webkitAudioContext)(),o=ctx.createOscillator(),g=ctx.createGain();
       o.connect(g);g.connect(ctx.destination);
       if(ok){o.type='triangle';o.frequency.setValueAtTime(523,ctx.currentTime);o.frequency.setValueAtTime(659,ctx.currentTime+.1);o.frequency.setValueAtTime(784,ctx.currentTime+.2);g.gain.setValueAtTime(.3,ctx.currentTime);o.start();o.stop(ctx.currentTime+.4);}
-      else{o.type='sawtooth';o.frequency.setValueAtTime(190,ctx.currentTime);o.frequency.linearRampToValueAtTime(110,ctx.currentTime+.35);g.gain.setValueAtTime(.3,ctx.currentTime);o.start();o.stop(ctx.currentTime+.35);}
+      else{o.type='sine';o.frequency.setValueAtTime(330,ctx.currentTime);o.frequency.setValueAtTime(262,ctx.currentTime+.15);g.gain.setValueAtTime(.25,ctx.currentTime);o.start();o.stop(ctx.currentTime+.35);}
     }catch(e){}
   }
   function loadQ(){
