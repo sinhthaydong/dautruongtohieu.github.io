@@ -1,0 +1,42 @@
+[
+  {
+    "id": "games-hub",
+    "title": "Games giáo dục",
+    "audience": "teacher",
+    "badge": "🎮",
+    "url": "./Dung-sai/index.html",
+    "desc": "Trắc nghiệm nhanh, Đúng/Sai, mở chơi trực tiếp"
+  },
+  {
+    "id": "quet-the-giay",
+    "title": "Quét thẻ giấy",
+    "audience": "teacher",
+    "badge": "📷",
+    "url": "./Quet-the-giay/index.html",
+    "desc": "Quét thẻ trả lời của học sinh trên lớp"
+  },
+  {
+    "id": "tao-video",
+    "title": "Tạo video khởi động",
+    "audience": "teacher",
+    "badge": "🎬",
+    "url": "./tao-video/index.html",
+    "desc": "Ghép ảnh, lồng tiếng và cắt ghép video"
+  },
+  {
+    "id": "hs-mcq",
+    "title": "Tự học - Trắc nghiệm nhiều lựa chọn",
+    "audience": "student",
+    "badge": "☑️",
+    "url": "./Nhieu-lua-chon/index.html",
+    "desc": "Luyện tập câu hỏi 4 đáp án A, B, C, D"
+  },
+  {
+    "id": "hs-tf",
+    "title": "Tự học - Trắc nghiệm Đúng sai",
+    "audience": "student",
+    "badge": "⚖️",
+    "url": "./Dung-sai/index.html",
+    "desc": "Phân tích từng ý Đúng / Sai"
+  }
+]
